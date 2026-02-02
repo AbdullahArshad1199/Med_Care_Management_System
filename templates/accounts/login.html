@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+
+{% block title %}Login - Al Madina Pharmacy{% endblock %}
+
+{% block content %}
+<div style="max-width: 400px; margin: 4rem auto;">
+    <div class="card">
+        <div class="card-header" style="justify-content: center;">
+            <h2>🔐 Login to Al Madina</h2>
+        </div>
+        <form method="POST">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="id_username">Username</label>
+                <input type="text" name="username" id="id_username" class="form-control" required autofocus>
+            </div>
+            <div class="form-group">
+                <label for="id_password">Password</label>
+                <input type="password" name="password" id="id_password" class="form-control" required>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 1rem; font-size: 1.1rem;">Login</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+

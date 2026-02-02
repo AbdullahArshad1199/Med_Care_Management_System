@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+
+{% block title %}Customer Ledger - {{ customer.name }} - Al Madina Pharmacy{% endblock %}
+
+{% block content %}
+<div style="display: grid; grid-template-columns: 1fr 350px; gap: 2rem;">
+    <!-- Ledger Table -->
+    <div class="card">
+        <div class="card-header">
+            <h2>📜 Customer Ledger: {{ customer.name }}</h2>
+            <div style="display: flex; gap: 0.5rem;">
+                <a href="{% url 'customers:ledger_pdf' customer.pk %}" class="btn btn-primary">📥 Download PDF</a>
+                <a href="{% url 'customers:list' %}" class="btn btn-primary">Back to Customers</a>
+            </div>
+        </div>
+        
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Description</th>
+                        <th>Type</th>
+                        <th>Debit (Sale)</th>
+                        <th>Credit (Paid)</th>
+                        <th>Balance</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in ledger_entries %}
+                    <tr>
+                        <td>{{ entry.date|date:"d M Y" }}</td>
+                        <td>{{ entry.description }}</td>
+                        <td>{{ entry.get_transaction_type_display }}</td>
+                        <td style="color: var(--danger-color);">{% if entry.debit > 0 %}Rs. {{ entry.debit }}{% else %}-{% endif %}</td>
+                        <td style="color: var(--success-color);">{% if entry.credit > 0 %}Rs. {{ entry.credit }}{% else %}-{% endif %}</td>
+                        <td style="font-weight: bold;">Rs. {{ entry.balance }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" style="text-align: center;">No ledger entries found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr style="font-weight: bold; background: #f8f9fa;">
+                        <td colspan="3" style="text-align: right;">Total Outstanding Balance:</td>
+                        <td>-</td>
+                        <td>-</td>
+                        <td>Rs. {{ customer.get_balance }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    <!-- Side Forms -->
+    <div class="pos-sidebar">
+        <!-- Record Payment Card -->
+        <div class="card">
+            <div class="card-header">
+                <h3>💸 Record Payment</h3>
+            </div>
+            <form method="POST">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label>Date</label>
+                    <input type="date" name="date" class="form-control" value="{{ today|date:'Y-m-d' }}">
+                </div>
+                <div class="form-group">
+                    <label>Amount Received (Rs.)</label>
+                    <input type="number" name="amount" step="0.01" class="form-control" placeholder="0.00" required>
+                </div>
+                <div class="form-group">
+                    <label>Description / Note</label>
+                    <input type="text" name="description" class="form-control" placeholder="Payment from customer">
+                </div>
+                <button type="submit" class="btn btn-success" style="width: 100%; padding: 0.8rem;">Add Payment</button>
+            </form>
+        </div>
+        
+        <div style="margin-top: 1.5rem; padding: 1rem; border-radius: 10px; background: #eef7ff; text-align: center; border: 1px solid var(--primary-color);">
+            <p style="font-size: 0.9rem; color: #555;">Current Total Balance:</p>
+            <h2 style="color: var(--primary-dark);">Rs. {{ customer.get_balance }}</h2>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

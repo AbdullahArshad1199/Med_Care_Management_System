@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} - Al Madina Pharmacy{% endblock %}
+
+{% block content %}
+<div style="max-width: 600px; margin: 0 auto;">
+    <div class="card">
+        <div class="card-header">
+            <h2>{{ title }}</h2>
+            <a href="{% url 'customers:list' %}" class="btn btn-primary">Back to List</a>
+        </div>
+        
+        <form method="POST">
+            {% csrf_token %}
+            {% for field in form %}
+            <div class="form-group">
+                <label>{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}
+                <small style="color: var(--danger-color);">{{ field.errors.0 }}</small>
+                {% endif %}
+            </div>
+            {% endfor %}
+            
+            <div style="margin-top: 1rem; text-align: right;">
+                <button type="submit" class="btn btn-success" style="padding: 0.8rem 2rem;">Save Customer</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,385 @@
+{% extends 'base.html' %}
+
+{% block title %}POS / Billing - Al Madina Pharmacy{% endblock %}
+
+{% block content %}
+<div class="pos-container">
+    <div class="pos-main">
+        <div class="card">
+            <div class="card-header">
+                <h2>🛒 Fast Billing</h2>
+                <div class="pos-search">
+                    <input type="text" id="product-search" placeholder="Search medicine by name or batch..." class="form-control" style="width: 300px;">
+                </div>
+            </div>
+            
+            <div class="table-responsive cart-table">
+                <table id="cart-table">
+                    <thead>
+                        <tr>
+                            <th>Medicine</th>
+                            <th>Stock</th>
+                            <th>Sell As</th>
+                            <th>Price</th>
+                            <th>Qty</th>
+                            <th>Total</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cart-body">
+                        <!-- Cart items will be added here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Available Medicines</h3>
+            <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Batch</th>
+                            <th>Unit Price</th>
+                            <th>Pack Size</th>
+                            <th>Stock</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="product-list">
+                        {% for product in products %}
+                        <tr class="product-row" 
+                            data-id="{{ product.id }}" 
+                            data-name="{{ product.name }}" 
+                            data-batch="{{ product.batch_number }}" 
+                            data-price="{{ product.sale_price }}" 
+                            data-stock="{{ product.quantity }}"
+                            data-units-per-pack="{{ product.units_per_pack }}"
+                            data-pack-price="{% if product.pack_sale_price %}{{ product.pack_sale_price }}{% endif %}">
+                            <td>{{ product.name }}</td>
+                            <td>{{ product.batch_number }}</td>
+                            <td>Rs. {{ product.sale_price }}</td>
+                            <td>{{ product.units_per_pack }} units</td>
+                            <td>{{ product.quantity }}</td>
+                            <td>
+                                <button class="btn btn-success btn-sm add-to-cart" style="padding: 0.2rem 0.5rem; font-size: 0.8rem;">Add</button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="pos-sidebar">
+        <div class="card checkout-card">
+            <div class="card-header">
+                <h3>Checkout</h3>
+            </div>
+            <div class="form-group">
+                <label>Select Regular Customer</label>
+                <select id="customer-select" class="form-control">
+                    <option value="">-- Select Regular Customer --</option>
+                    {% for customer in customers %}
+                    <option value="{{ customer.id }}" data-name="{{ customer.name }}">{{ customer.name }} ({{ customer.phone }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>OR Enter Manual Name (Random Customer)</label>
+                <input type="text" id="customer-name" class="form-control" placeholder="Type customer name here...">
+                <input type="hidden" id="customer-id" value="">
+            </div>
+            <div class="form-group">
+                <label>Payment Method</label>
+                <select id="payment-method" class="form-control">
+                    <option value="cash">Cash</option>
+                    <option value="card">Card</option>
+                    <option value="online">Online</option>
+                </select>
+            </div>
+            <hr>
+            <div style="margin: 1rem 0;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                    <span>Subtotal:</span>
+                    <span id="subtotal-val">Rs. 0.00</span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.5rem;">
+                    <label>Discount</label>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <select id="discount-type" class="form-control" style="width: 100px; height: 35px;">
+                            <option value="fixed">Rs.</option>
+                            <option value="percent">%</option>
+                        </select>
+                        <input type="number" id="discount-input" value="0" class="form-control" style="flex: 1; height: 35px; text-align: right;">
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-weight: bold; font-size: 1.2rem; border-top: 1px solid #ddd; padding-top: 0.5rem; margin-bottom: 0.5rem;">
+                    <span>Grand Total:</span>
+                    <span id="grand-total-val" style="color: var(--primary-dark);">Rs. 0.00</span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.5rem;">
+                    <label>Amount Paid</label>
+                    <input type="number" id="amount-paid" value="0" class="form-control" style="text-align: right; font-weight: bold; color: var(--success-color);">
+                </div>
+                <div style="display: flex; justify-content: space-between; font-weight: bold; font-size: 1.1rem; color: var(--danger-color);">
+                    <span>Balance:</span>
+                    <span id="balance-val">Rs. 0.00</span>
+                </div>
+            </div>
+            <button id="complete-sale" class="btn btn-primary" style="width: 100%; padding: 1rem; font-size: 1.1rem;">Complete Sale & Print</button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let cart = [];
+    const cartBody = document.getElementById('cart-body');
+    const subtotalEl = document.getElementById('subtotal-val');
+    const grandTotalEl = document.getElementById('grand-total-val');
+    const amountPaidInput = document.getElementById('amount-paid');
+    const balanceEl = document.getElementById('balance-val');
+    const discountInput = document.getElementById('discount-input');
+    const discountType = document.getElementById('discount-type');
+    const productSearch = document.getElementById('product-search');
+    const customerSelect = document.getElementById('customer-select');
+    const customerNameInput = document.getElementById('customer-name');
+    const customerIdInput = document.getElementById('customer-id');
+    
+    amountPaidInput.dataset.firstRender = "true";
+    let isManualPaid = false;
+
+    amountPaidInput.addEventListener('input', () => {
+        isManualPaid = true;
+        updateBalance();
+    });
+
+    // Handle regular customer selection from dropdown
+    customerSelect.addEventListener('change', function() {
+        if (this.value) {
+            customerIdInput.value = this.value;
+            customerNameInput.value = this.options[this.selectedIndex].dataset.name;
+            customerNameInput.disabled = true; // Disable manual input when regular customer selected
+        } else {
+            customerIdInput.value = "";
+            customerNameInput.value = "";
+            customerNameInput.disabled = false; // Enable manual input when no selection
+        }
+    });
+
+    // Handle manual customer name entry
+    customerNameInput.addEventListener('input', function() {
+        if (this.value.trim()) {
+            customerSelect.value = ""; // Clear dropdown selection
+            customerIdInput.value = ""; // No regular customer ID
+            this.disabled = false;
+        }
+    });
+
+    // Search functionality
+    productSearch.addEventListener('input', function() {
+        const query = this.value.toLowerCase();
+        document.querySelectorAll('.product-row').forEach(row => {
+            const name = row.dataset.name.toLowerCase();
+            const batch = row.dataset.batch.toLowerCase();
+            if (name.includes(query) || batch.includes(query)) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    });
+
+    // Add to cart
+    document.querySelectorAll('.add-to-cart').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const row = this.closest('.product-row');
+            const id = row.dataset.id;
+            const name = row.dataset.name;
+            const unitPrice = parseFloat(row.dataset.price);
+            const stock = parseInt(row.dataset.stock);
+            const unitsPerPack = parseInt(row.dataset.unitsPerPack);
+            const packPriceRaw = row.dataset.packPrice;
+            const packPrice = (packPriceRaw && packPriceRaw !== '') ? parseFloat(packPriceRaw) : (unitPrice * unitsPerPack);
+
+            const existing = cart.find(item => item.id === id);
+            if (existing) {
+                // Add one more of whatever the current sellType is (default is unit)
+                const addedUnits = existing.sellType === 'pack' ? existing.unitsPerPack : 1;
+                if (existing.totalUnitsRequested + addedUnits <= stock) {
+                    existing.quantity++;
+                    existing.totalUnitsRequested += addedUnits;
+                } else {
+                    alert('Insufficient stock!');
+                }
+            } else {
+                cart.push({ 
+                    id, name, unitPrice, packPrice, stock, unitsPerPack,
+                    quantity: 1, 
+                    sellType: 'unit', // Default
+                    totalUnitsRequested: 1 
+                });
+            }
+            renderCart();
+        });
+    });
+
+    function renderCart() {
+        cartBody.innerHTML = '';
+        let subtotal = 0;
+
+        cart.forEach((item, index) => {
+            const currentPrice = item.sellType === 'pack' ? item.packPrice : item.unitPrice;
+            const total = currentPrice * item.quantity;
+            subtotal += total;
+            
+            cartBody.innerHTML += `
+                <tr>
+                    <td>${item.name}</td>
+                    <td>${item.stock} units</td>
+                    <td>
+                        <select onchange="updateSellType(${index}, this.value)" class="form-control" style="width: 80px; padding: 2px;">
+                            <option value="unit" ${item.sellType === 'unit' ? 'selected' : ''}>Unit</option>
+                            <option value="pack" ${item.sellType === 'pack' ? 'selected' : ''}>Pack</option>
+                        </select>
+                    </td>
+                    <td>Rs. ${currentPrice.toFixed(2)}</td>
+                    <td>
+                        <input type="number" value="${item.quantity}" min="1" 
+                            onchange="updateQty(${index}, this.value)" 
+                            style="width: 60px;" class="form-control">
+                        <small style="display:block; color:#777;">Total: ${item.totalUnitsRequested} units</small>
+                    </td>
+                    <td>Rs. ${total.toFixed(2)}</td>
+                    <td>
+                        <button onclick="removeItem(${index})" class="btn btn-danger btn-sm">×</button>
+                    </td>
+                </tr>
+            `;
+        });
+
+        const discountVal = parseFloat(discountInput.value) || 0;
+        const dType = discountType.value;
+        let finalDiscount = discountVal;
+        
+        if (dType === 'percent') {
+            finalDiscount = (subtotal * discountVal) / 100;
+        }
+
+        const grandTotal = subtotal - finalDiscount;
+
+        subtotalEl.innerText = `Rs. ${subtotal.toFixed(2)}`;
+        grandTotalEl.innerText = `Rs. ${grandTotal.toFixed(2)}`;
+        
+        // Auto-sync Amount Paid with Grand Total unless manually edited
+        if (!isManualPaid) {
+            amountPaidInput.value = grandTotal.toFixed(2);
+        }
+        
+        updateBalance();
+    }
+
+    function updateBalance() {
+        const grandTotal = parseFloat(grandTotalEl.innerText.replace('Rs. ', '')) || 0;
+        const amountPaid = parseFloat(amountPaidInput.value) || 0;
+        const balance = grandTotal - amountPaid;
+        balanceEl.innerText = `Rs. ${balance.toFixed(2)}`;
+    }
+
+    window.updateSellType = (index, type) => {
+        const item = cart[index];
+        item.sellType = type;
+        // Keep the requested quantity but update total units for stock check
+        item.totalUnitsRequested = type === 'pack' ? item.quantity * item.unitsPerPack : item.quantity;
+        
+        if (item.totalUnitsRequested > item.stock) {
+            alert('Not enough stock for this selection! Reverting.');
+            item.sellType = type === 'pack' ? 'unit' : 'pack';
+            item.totalUnitsRequested = item.sellType === 'pack' ? item.quantity * item.unitsPerPack : item.quantity;
+        }
+        renderCart();
+    };
+
+    window.updateQty = (index, val) => {
+        val = parseInt(val);
+        const item = cart[index];
+        const newTotalUnits = item.sellType === 'pack' ? val * item.unitsPerPack : val;
+
+        if (newTotalUnits > item.stock) {
+            alert('Insufficient stock!');
+            val = item.sellType === 'pack' ? Math.floor(item.stock / item.unitsPerPack) : item.stock;
+        }
+        
+        item.quantity = val;
+        item.totalUnitsRequested = item.sellType === 'pack' ? val * item.unitsPerPack : val;
+        renderCart();
+    };
+
+    window.removeItem = (index) => {
+        cart.splice(index, 1);
+        renderCart();
+    };
+
+    discountInput.addEventListener('input', renderCart);
+    discountType.addEventListener('change', renderCart);
+
+    // Complete Sale
+    document.getElementById('complete-sale').addEventListener('click', async function() {
+        if (cart.length === 0) {
+            alert('Cart is empty!');
+            return;
+        }
+
+        // Get customer info - prioritize regular customer if selected
+        const selectedCustomerId = customerIdInput.value;
+        let finalCustomerName = customerNameInput.value.trim() || "Walking Customer";
+        
+        // If regular customer selected, use their name from dropdown
+        if (selectedCustomerId && customerSelect.value) {
+            finalCustomerName = customerSelect.options[customerSelect.selectedIndex].dataset.name;
+        }
+
+        const data = {
+            customer_id: selectedCustomerId || null,
+            customer_name: finalCustomerName,
+            payment_method: document.getElementById('payment-method').value,
+            discount_value: document.getElementById('discount-input').value,
+            discount_type: document.getElementById('discount-type').value,
+            amount_paid: document.getElementById('amount-paid').value,
+            items: cart.map(item => ({
+                id: item.id,
+                quantity: item.totalUnitsRequested, // Deduct total tablets/units
+                price_per_unit: item.sellType === 'pack' ? (item.packPrice / item.unitsPerPack) : item.unitPrice,
+                sold_as_pack: item.sellType === 'pack',
+                pack_quantity: item.sellType === 'pack' ? item.quantity : null // Number of packs if sold as pack
+            }))
+        };
+
+        try {
+            const response = await fetch('{% url "sales:pos" %}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: JSON.stringify(data)
+            });
+
+            const result = await response.json();
+            if (result.success) {
+                window.location.href = `/sales/invoice/${result.invoice_id}/`;
+            } else {
+                alert('Error: ' + result.error);
+            }
+        } catch (error) {
+            alert('An error occurred');
+        }
+    });
+</script>
+{% endblock %}
+

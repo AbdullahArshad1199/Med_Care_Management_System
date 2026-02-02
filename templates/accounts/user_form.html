@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} - Al Madina Pharmacy{% endblock %}
+
+{% block content %}
+<div style="max-width: 900px; margin: 0 auto;">
+    <div class="card">
+        <div class="card-header">
+            <h2>{{ title }}</h2>
+            <a href="{% url 'accounts:user_list' %}" class="btn btn-primary">← Back to Users</a>
+        </div>
+        
+        <form method="POST">
+            {% csrf_token %}
+            
+            <!-- Account Information Section -->
+            <div style="background: #f8f9fa; padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem;">
+                <h3 style="margin: 0 0 1.5rem 0; color: #333; font-size: 1.2rem; border-bottom: 2px solid #007bff; padding-bottom: 0.5rem;">
+                    🔐 Account Information
+                </h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+                    <div class="form-group">
+                        <label>{{ form.username.label }} <span style="color: var(--danger-color);">*</span></label>
+                        {{ form.username }}
+                        {% if form.username.errors %}
+                        <div style="color: var(--danger-color); font-size: 0.85rem; margin-top: 0.25rem;">
+                            {{ form.username.errors }}
+                        </div>
+                        {% endif %}
+                        <small style="color: #666; font-size: 0.85rem; display: block; margin-top: 0.25rem;">
+                            Enter any username (no restrictions)
+                        </small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>{{ form.email.label }} <span style="color: var(--danger-color);">*</span></label>
+                        {{ form.email }}
+                        {% if form.email.errors %}
+                        <div style="color: var(--danger-color); font-size: 0.85rem; margin-top: 0.25rem;">
+                            {{ form.email.errors }}
+                        </div>
+                        {% endif %}
+                        <small style="color: #666; font-size: 0.85rem; display: block; margin-top: 0.25rem;">
+                            Valid email address
+                        </small>
+                    </div>
+                    
+                    {% if form.password1 %}
+                    <div class="form-group">
+                        <label>{{ form.password1.label }} <span style="color: var(--danger-color);">*</span></label>
+                        {{ form.password1 }}
+                        {% if form.password1.errors %}
+                        <div style="color: var(--danger-color); font-size: 0.85rem; margin-top: 0.25rem;">
+                            {{ form.password1.errors }}
+                        </div>
+                        {% endif %}
+                        <small style="color: #666; font-size: 0.85rem; display: block; margin-top: 0.25rem;">
+                            Enter any password (no restrictions)
+                        </small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>{{ form.password2.label }} <span style="color: var(--danger-color);">*</span></label>
+                        {{ form.password2 }}
+                        {% if form.password2.errors %}
+                        <div style="color: var(--danger-color); font-size: 0.85rem; margin-top: 0.25rem;">
+                            {{ form.password2.errors }}
+                        </div>
+                        {% endif %}
+                        <small style="color: #666; font-size: 0.85rem; display: block; margin-top: 0.25rem;">
+                            Confirm password (must match above)
+                        </small>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Personal Information Section -->
+            <div style="background: #f8f9fa; padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem;">
+                <h3 style="margin: 0 0 1.5rem 0; color: #333; font-size: 1.2rem; border-bottom: 2px solid #28a745; padding-bottom: 0.5rem;">
+                    👤 Personal Information
+                </h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+                    <div class="form-group">
+                        <label>{{ form.first_name.label }}</label>
+                        {{ form.first_name }}
+                        <small style="color: #666; font-size: 0.85rem; display: block; margin-top: 0.25rem;">
+                            Optional
+                        </small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>{{ form.last_name.label }}</label>
+                        {{ form.last_name }}
+                        <small style="color: #666; font-size: 0.85rem; display: block; margin-top: 0.25rem;">
+                            Optional
+                        </small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>{{ form.phone.label }}</label>
+                        {{ form.phone }}
+                        <small style="color: #666; font-size: 0.85rem; display: block; margin-top: 0.25rem;">
+                            Contact number (optional)
+                        </small>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Role & Permissions Section -->
+            <div style="background: #f8f9fa; padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem;">
+                <h3 style="margin: 0 0 1.5rem 0; color: #333; font-size: 1.2rem; border-bottom: 2px solid #ffc107; padding-bottom: 0.5rem;">
+                    🛡️ Role & Permissions
+                </h3>
+                <div style="display: grid; grid-template-columns: 1fr; gap: 1.5rem;">
+                    <div class="form-group">
+                        <label>{{ form.role.label }} <span style="color: var(--danger-color);">*</span></label>
+                        {{ form.role }}
+                        {% if form.role.errors %}
+                        <div style="color: var(--danger-color); font-size: 0.85rem; margin-top: 0.25rem;">
+                            {{ form.role.errors }}
+                        </div>
+                        {% endif %}
+                        <small style="color: #666; font-size: 0.85rem; display: block; margin-top: 0.25rem;">
+                            <strong>Admin:</strong> Full access to all features<br>
+                            <strong>Salesman:</strong> Access only to POS/Billing page
+                        </small>
+                    </div>
+                    
+                    {% if user_obj %}
+                    <div class="form-group">
+                        <label style="display: flex; align-items: center; gap: 0.5rem;">
+                            {{ form.is_active }}
+                            {{ form.is_active.label }}
+                        </label>
+                        <small style="color: #666; font-size: 0.85rem; display: block; margin-top: 0.25rem;">
+                            Uncheck to deactivate this user account (user won't be able to login)
+                        </small>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Form Actions -->
+            <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 1rem; border-top: 2px solid #e9ecef;">
+                <a href="{% url 'accounts:user_list' %}" class="btn btn-secondary" style="padding: 0.8rem 2rem;">Cancel</a>
+                <button type="submit" class="btn btn-success" style="padding: 0.8rem 2rem; font-size: 1rem;">
+                    <strong>✓ Save User</strong>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

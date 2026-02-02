@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete Product - Al Madina Pharmacy{% endblock %}
+
+{% block content %}
+<div style="max-width: 600px; margin: 2rem auto;">
+    <div class="card">
+        <div class="card-header">
+            <h2>⚠️ Delete Product</h2>
+        </div>
+        
+        <div style="padding: 2rem;">
+            <p style="font-size: 1.1rem; margin-bottom: 1.5rem;">
+                Are you sure you want to delete <strong>{{ product.name }}</strong>?
+            </p>
+            
+            <div style="background: #fff3cd; border: 1px solid #ffc107; border-radius: 5px; padding: 1rem; margin-bottom: 1.5rem;">
+                <p style="margin: 0; color: #856404;">
+                    <strong>⚠️ Warning:</strong> This action cannot be undone. All data related to this product will be permanently deleted.
+                </p>
+            </div>
+            
+            <div style="background: #f8f9fa; padding: 1rem; border-radius: 5px; margin-bottom: 1.5rem;">
+                <p style="margin: 0.5rem 0;"><strong>Product Name:</strong> {{ product.name }}</p>
+                <p style="margin: 0.5rem 0;"><strong>Category:</strong> {{ product.category.name|default:"N/A" }}</p>
+                <p style="margin: 0.5rem 0;"><strong>Current Stock:</strong> {{ product.quantity }} units</p>
+                <p style="margin: 0.5rem 0;"><strong>Sale Price:</strong> Rs. {{ product.sale_price }}</p>
+            </div>
+            
+            <form method="POST" style="display: flex; gap: 1rem; justify-content: flex-end;">
+                {% csrf_token %}
+                <a href="{% url 'products:list' %}" class="btn btn-primary" style="padding: 0.8rem 2rem;">Cancel</a>
+                <button type="submit" class="btn btn-danger" style="padding: 0.8rem 2rem;">Yes, Delete</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

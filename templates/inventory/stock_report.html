@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block title %}Stock Report - Al Madina Pharmacy{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>📊 Real-time Stock Report</h2>
+        <button onclick="window.print()" class="btn btn-primary">Print Report</button>
+    </div>
+    
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Medicine Name</th>
+                    <th>Category</th>
+                    <th>Current Stock</th>
+                    <th>Threshold</th>
+                    <th>Expiry Date</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in products %}
+                <tr>
+                    <td><strong>{{ product.name }}</strong></td>
+                    <td>{{ product.category.name|default:"-" }}</td>
+                    <td>{{ product.quantity }}</td>
+                    <td>{{ product.low_stock_threshold }}</td>
+                    <td>{{ product.expiry_date|date:"d M, Y" }}</td>
+                    <td>
+                        {% if product.is_expired %}
+                        <span style="color: var(--danger-color); font-weight: bold;">Expired</span>
+                        {% elif product.is_low_stock %}
+                        <span style="color: var(--warning-color); font-weight: bold;">Low Stock</span>
+                        {% else %}
+                        <span style="color: var(--success-color);">Optimal</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+

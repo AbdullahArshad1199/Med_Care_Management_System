@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block title %}Medicines - Al Madina Pharmacy{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>💊 Medicines Inventory</h2>
+        <div style="display: flex; gap: 1rem; align-items: center;">
+            <form method="GET" style="display: flex; gap: 0.5rem;">
+                <input type="text" name="q" placeholder="Search medicine..." class="form-control" style="width: 250px;" value="{{ request.GET.q }}">
+                <button type="submit" class="btn btn-primary">Search</button>
+            </form>
+            <a href="{% url 'products:category_list' %}" class="btn btn-primary">📁 Categories</a>
+            <a href="{% url 'products:create' %}" class="btn btn-success">+ Add Medicine</a>
+        </div>
+    </div>
+    
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Category</th>
+                    <th>Batch</th>
+                    <th>Stock (Units)</th>
+                    <th>Unit Price</th>
+                    <th>Pack Size/Price</th>
+                    <th>Expiry</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in products %}
+                <tr {% if product.is_expired %}style="background-color: #fee;"{% elif product.is_low_stock %}style="background-color: #fff9e6;"{% endif %}>
+                    <td><strong>{{ product.name }}</strong></td>
+                    <td>{{ product.category.name|default:"-" }}</td>
+                    <td>{{ product.batch_number }}</td>
+                    <td>
+                        {{ product.quantity }}
+                        {% if product.is_low_stock %}
+                        <span style="color: var(--warning-color); font-size: 0.8rem; display: block;">Low Stock!</span>
+                        {% endif %}
+                    </td>
+                    <td>Rs. {{ product.sale_price }}</td>
+                    <td>
+                        {{ product.units_per_pack }} units / Rs. {{ product.pack_sale_price|default:"-" }}
+                    </td>
+                    <td>
+                        {{ product.expiry_date|date:"M Y" }}
+                        {% if product.is_expired %}
+                        <span style="color: var(--danger-color); font-size: 0.8rem; display: block;">EXPIRED</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <a href="{% url 'products:update' product.pk %}" class="btn btn-primary" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">Edit</a>
+                            <a href="{% url 'products:delete' product.pk %}" class="btn btn-danger" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">Delete</a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" style="text-align: center;">No medicines found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,229 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - Al Madina Pharmacy{% endblock %}
+
+{% block content %}
+<div class="dashboard-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <div>
+        <h1>Welcome, {{ user.username }}!</h1>
+        <p>Dashboard Statistics</p>
+    </div>
+    <div style="display: flex; gap: 1rem; align-items: center;">
+        {% if user_profile and user_profile.role == 'admin' %}
+        <a href="{% url 'accounts:user_list' %}" class="btn btn-success" style="padding: 0.8rem 1.5rem; white-space: nowrap;">👥 Manage Users</a>
+        {% endif %}
+        <div class="filter-section card" style="margin-bottom: 0; padding: 1rem;">
+            <form method="GET" style="display: flex; gap: 1rem; align-items: flex-end;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label style="font-size: 0.8rem;">Filter Range</label>
+                    <select name="range" class="form-control" onchange="this.form.submit()" style="width: 150px;">
+                        <option value="today" {% if selected_range == 'today' %}selected{% endif %}>Today</option>
+                        <option value="monthly" {% if selected_range == 'monthly' %}selected{% endif %}>This Month</option>
+                        <option value="yearly" {% if selected_range == 'yearly' %}selected{% endif %}>This Year</option>
+                        <option value="custom" {% if selected_range == 'custom' %}selected{% endif %}>Custom Range</option>
+                    </select>
+                </div>
+                
+                {% if selected_range == 'custom' %}
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label style="font-size: 0.8rem;">Start Date</label>
+                    <input type="date" name="start_date" value="{{ start_date|date:'Y-m-d' }}" class="form-control" style="width: 150px;">
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label style="font-size: 0.8rem;">End Date</label>
+                    <input type="date" name="end_date" value="{{ end_date|date:'Y-m-d' }}" class="form-control" style="width: 150px;">
+                </div>
+                <button type="submit" class="btn btn-primary">Filter</button>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3>Total Revenue (Income)</h3>
+        <div class="value">Rs. {{ total_revenue|floatformat:2 }}</div>
+        <p style="font-size: 0.8rem; color: #777;">{{ selected_range|title }}</p>
+    </div>
+    <div class="stat-card">
+        <h3>Total Profit</h3>
+        <div class="value" style="color: var(--success-color);">Rs. {{ total_profit|floatformat:2 }}</div>
+        <p style="font-size: 0.8rem; color: #777;">{{ selected_range|title }}</p>
+    </div>
+    <div class="stat-card">
+        <h3>Invoices Generated</h3>
+        <div class="value">{{ sales_count }}</div>
+        <p style="font-size: 0.8rem; color: #777;">{{ selected_range|title }}</p>
+    </div>
+    <div class="stat-card">
+        <h3>Total Customers</h3>
+        <div class="value">{{ total_customers }}</div>
+        <p style="font-size: 0.8rem; color: #777;">Lifetime</p>
+    </div>
+    <div class="stat-card" style="border-top-color: #6c757d;">
+        <h3>Total Medicines</h3>
+        <div class="value">{{ total_products }}</div>
+        <a href="{% url 'products:list' %}" class="nav-link" style="color: #777; font-size: 0.8rem;">View All</a>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card" style="border-top-color: var(--warning-color);">
+        <h3>Low Stock Items</h3>
+        <div class="value" style="color: var(--warning-color);">{{ low_stock_count }}</div>
+    </div>
+    <div class="stat-card" style="border-top-color: #000;">
+        <h3>Out of Stock</h3>
+        <div class="value" style="color: #000;">{{ out_of_stock_count }}</div>
+    </div>
+    <div class="stat-card" style="border-top-color: var(--danger-color);">
+        <h3>Expired Medicines</h3>
+        <div class="value" style="color: var(--danger-color);">{{ expired_count }}</div>
+    </div>
+    <div class="stat-card" style="border-top-color: var(--primary-dark);">
+        <h3>Near Expiry</h3>
+        <div class="value" style="color: var(--primary-dark);">{{ near_expiry_count }}</div>
+    </div>
+</div>
+
+<div class="dashboard-details" style="margin-top: 3rem;">
+    <!-- Out of Stock List -->
+    {% if out_of_stock_products %}
+    <div class="card" style="margin-bottom: 2rem; border-left: 5px solid #000;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h2 style="color: #000; margin: 0;">❌ Out of Stock Products</h2>
+            <span class="badge" style="background: #000; color: #fff; padding: 0.5rem 1rem; border-radius: 20px;">{{ out_of_stock_count }} items</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Medicine Name</th>
+                        <th>Category</th>
+                        <th>Company</th>
+                        <th>Batch</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for product in out_of_stock_products %}
+                    <tr>
+                        <td><strong>{{ product.name }}</strong></td>
+                        <td>{{ product.category.name }}</td>
+                        <td>{{ product.company }}</td>
+                        <td>{{ product.batch_number }}</td>
+                        <td><span class="status-badge" style="background: #f8d7da; color: #721c24;">Out of Stock</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Low Stock List -->
+    {% if low_stock_products %}
+    <div class="card" style="margin-bottom: 2rem; border-left: 5px solid var(--warning-color);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h2 style="color: var(--warning-color); margin: 0;">⚠️ Low Stock Products</h2>
+            <span class="badge" style="background: var(--warning-color); color: #fff; padding: 0.5rem 1rem; border-radius: 20px;">{{ low_stock_count }} items</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Medicine Name</th>
+                        <th>Category</th>
+                        <th>Current Stock</th>
+                        <th>Threshold</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for product in low_stock_products %}
+                    <tr>
+                        <td><strong>{{ product.name }}</strong></td>
+                        <td>{{ product.category.name }}</td>
+                        <td>{{ product.quantity }}</td>
+                        <td>{{ product.low_stock_threshold }}</td>
+                        <td><span class="status-badge" style="background: #fff3cd; color: #856404;">Low Stock</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Expired Products List -->
+    {% if expired_products %}
+    <div class="card" style="margin-bottom: 2rem; border-left: 5px solid var(--danger-color);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h2 style="color: var(--danger-color); margin: 0;">🚨 Expired Medicines</h2>
+            <span class="badge" style="background: var(--danger-color); color: #fff; padding: 0.5rem 1rem; border-radius: 20px;">{{ expired_count }} items</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Medicine Name</th>
+                        <th>Category</th>
+                        <th>Batch</th>
+                        <th>Expiry Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for product in expired_products %}
+                    <tr>
+                        <td><strong>{{ product.name }}</strong></td>
+                        <td>{{ product.category.name }}</td>
+                        <td>{{ product.batch_number }}</td>
+                        <td style="color: var(--danger-color); font-weight: bold;">{{ product.expiry_date|date:"d M Y" }}</td>
+                        <td><span class="status-badge" style="background: #f8d7da; color: #721c24;">Expired</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Near Expiry List -->
+    {% if near_expiry_products %}
+    <div class="card" style="margin-bottom: 2rem; border-left: 5px solid var(--primary-dark);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h2 style="color: var(--primary-dark); margin: 0;">⏳ Near Expiry (Next 30 Days)</h2>
+            <span class="badge" style="background: var(--primary-dark); color: #fff; padding: 0.5rem 1rem; border-radius: 20px;">{{ near_expiry_count }} items</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Medicine Name</th>
+                        <th>Category</th>
+                        <th>Batch</th>
+                        <th>Expiry Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for product in near_expiry_products %}
+                    <tr>
+                        <td><strong>{{ product.name }}</strong></td>
+                        <td>{{ product.category.name }}</td>
+                        <td>{{ product.batch_number }}</td>
+                        <td style="color: var(--primary-dark); font-weight: bold;">{{ product.expiry_date|date:"d M Y" }}</td>
+                        <td><span class="status-badge" style="background: #d1ecf1; color: #0c5460;">Near Expiry</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}
+

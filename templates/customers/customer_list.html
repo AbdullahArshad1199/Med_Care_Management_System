@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block title %}Customers - Al Madina Pharmacy{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>👥 Customer Management</h2>
+        <a href="{% url 'customers:create' %}" class="btn btn-success">+ Add Regular Customer</a>
+    </div>
+    
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Customer Name</th>
+                    <th>Phone</th>
+                    <th>Address</th>
+                    <th>Current Balance</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for customer in customers %}
+                <tr>
+                    <td><strong>{{ customer.name }}</strong></td>
+                    <td>{{ customer.phone }}</td>
+                    <td>{{ customer.address|default:"-" }}</td>
+                    <td style="font-weight: bold; color: {% if customer.get_balance > 0 %}var(--danger-color){% else %}var(--success-color){% endif %};">
+                        Rs. {{ customer.get_balance }}
+                    </td>
+                    <td>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <a href="{% url 'customers:ledger' customer.pk %}" class="btn btn-primary" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">Ledger</a>
+                            <a href="{% url 'customers:update' customer.pk %}" class="btn btn-primary" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">Edit</a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" style="text-align: center;">No regular customers added yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+

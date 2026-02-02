@@ -1,0 +1,216 @@
+{% extends 'base.html' %}
+
+{% block title %}Ledger - {{ supplier.name }} - Al Madina Pharmacy{% endblock %}
+
+{% block content %}
+<div style="display: grid; grid-template-columns: 1fr 350px; gap: 2rem;">
+    <!-- Ledger Table -->
+    <div class="card">
+        <div class="card-header">
+            <h2>📜 Supplier Ledger: {{ supplier.name }}</h2>
+            <div style="display: flex; gap: 0.5rem;">
+                <a href="{% url 'suppliers:ledger_pdf' supplier.pk %}" class="btn btn-primary">Download PDF</a>
+                <a href="{% url 'suppliers:list' %}" class="btn btn-primary">Back to Suppliers</a>
+            </div>
+        </div>
+        
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Description</th>
+                        <th>Type</th>
+                        <th>Debit (Bill)</th>
+                        <th>Credit (Paid)</th>
+                        <th>Balance</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in ledger_entries %}
+                    <tr>
+                        <td>{{ entry.date|date:"d M Y" }}</td>
+                        <td>{{ entry.description }}</td>
+                        <td>{{ entry.get_transaction_type_display }}</td>
+                        <td style="color: var(--danger-color);">{% if entry.debit > 0 %}Rs. {{ entry.debit }}{% else %}-{% endif %}</td>
+                        <td style="color: var(--success-color);">{% if entry.credit > 0 %}Rs. {{ entry.credit }}{% else %}-{% endif %}</td>
+                        <td style="font-weight: bold;">Rs. {{ entry.balance }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" style="text-align: center;">No ledger entries found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr style="font-weight: bold; background: #f8f9fa;">
+                        <td colspan="3" style="text-align: right;">Total / Final Balance:</td>
+                        <td>-</td>
+                        <td>-</td>
+                        <td>Rs. {{ supplier.get_balance }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    <!-- Side Forms -->
+    <div class="pos-sidebar">
+        <!-- Add Payment Card -->
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <div class="card-header">
+                <h3>💸 Record Payment</h3>
+            </div>
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="payment">
+                <div class="form-group">
+                    <label>Date</label>
+                    <input type="date" name="date" class="form-control" value="{{ today|date:'Y-m-d' }}">
+                </div>
+                <div class="form-group">
+                    <label>Amount Paid (Rs.)</label>
+                    <input type="number" name="amount" step="0.01" class="form-control" placeholder="0.00" required>
+                </div>
+                <div class="form-group">
+                    <label>Description / Note</label>
+                    <input type="text" name="description" class="form-control" placeholder="Payment to supplier">
+                </div>
+                <button type="submit" class="btn btn-success" style="width: 100%; padding: 0.8rem;">Add Payment</button>
+            </form>
+        </div>
+
+        <!-- Add Purchase Card -->
+        <div class="card">
+            <div class="card-header">
+                <h3>📥 Record Purchase</h3>
+            </div>
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="purchase">
+                <div class="form-group">
+                    <label>Medicine / Product</label>
+                    <select name="product" id="purchase-product" class="form-control" required>
+                        <option value="">Select Medicine</option>
+                        {% for product in products %}
+                        <option value="{{ product.id }}" 
+                                data-units-per-pack="{{ product.units_per_pack }}"
+                                data-name="{{ product.name }}">
+                            {{ product.name }} (Stock: {{ product.quantity }} units, Pack: {{ product.units_per_pack }} units)
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Invoice Number</label>
+                    <input type="text" name="invoice_number" class="form-control" placeholder="Bill No." required>
+                </div>
+                <div class="form-group">
+                    <label>Purchase As</label>
+                    <select name="purchase_type" id="purchase-type" class="form-control" required>
+                        <option value="unit">Units</option>
+                        <option value="pack">Packs</option>
+                    </select>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+                    <div class="form-group">
+                        <label id="quantity-label">Quantity (Units)</label>
+                        <input type="number" id="purchase-quantity" name="quantity" class="form-control" min="1" step="1" required>
+                        <small id="total-units-info" style="color: #666; font-size: 0.85rem; display: none;"></small>
+                    </div>
+                    <div class="form-group">
+                        <label>Overall Price (Rs.)</label>
+                        <input type="number" id="purchase-overall-price" name="overall_price" step="0.01" min="0" class="form-control" placeholder="Total purchase amount" required>
+                    </div>
+                </div>
+                <div style="background: #e3f2fd; padding: 0.75rem; border-radius: 5px; margin-bottom: 1rem; border: 1px solid #2196f3;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-weight: bold; color: #1976d2;">Total Amount (Debit):</span>
+                        <span id="purchase-total" style="font-weight: bold; font-size: 1.1rem; color: #1976d2;">Rs. 0.00</span>
+                    </div>
+                    <small style="color: #1976d2; display: block; margin-top: 0.25rem;">This amount will be added to supplier's debit</small>
+                </div>
+                <div class="form-group">
+                    <label>Date</label>
+                    <input type="date" name="date" class="form-control" value="{{ today|date:'Y-m-d' }}">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.8rem;">Update Stock & Debit</button>
+            </form>
+        </div>
+        
+        <div style="margin-top: 1.5rem; padding: 1rem; border-radius: 10px; background: #eef7ff; text-align: center; border: 1px solid var(--primary-color);">
+            <p style="font-size: 0.9rem; color: #555;">Total Outstanding Balance:</p>
+            <h2 style="color: var(--primary-dark);">Rs. {{ supplier.get_balance }}</h2>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const productSelect = document.getElementById('purchase-product');
+        const purchaseTypeSelect = document.getElementById('purchase-type');
+        const quantityInput = document.getElementById('purchase-quantity');
+        const overallPriceInput = document.getElementById('purchase-overall-price');
+        const totalDisplay = document.getElementById('purchase-total');
+        const quantityLabel = document.getElementById('quantity-label');
+        const totalUnitsInfo = document.getElementById('total-units-info');
+        
+        function updateDisplay() {
+            const purchaseType = purchaseTypeSelect.value;
+            const selectedOption = productSelect.options[productSelect.selectedIndex];
+            const unitsPerPack = parseInt(selectedOption.dataset.unitsPerPack) || 1;
+            
+            // Update label
+            if (purchaseType === 'pack') {
+                quantityLabel.textContent = 'Quantity (Packs)';
+                if (quantityInput.value) {
+                    const packs = parseInt(quantityInput.value) || 0;
+                    const totalUnits = packs * unitsPerPack;
+                    totalUnitsInfo.textContent = `Total: ${totalUnits} units will be added to stock`;
+                    totalUnitsInfo.style.display = 'block';
+                } else {
+                    totalUnitsInfo.style.display = 'none';
+                }
+            } else {
+                quantityLabel.textContent = 'Quantity (Units)';
+                totalUnitsInfo.style.display = 'none';
+            }
+            
+            // Update total display
+            const overallPrice = parseFloat(overallPriceInput.value) || 0;
+            totalDisplay.textContent = 'Rs. ' + overallPrice.toFixed(2);
+        }
+        
+        // Update display when product, purchase type, quantity, or price changes
+        productSelect.addEventListener('change', updateDisplay);
+        purchaseTypeSelect.addEventListener('change', updateDisplay);
+        quantityInput.addEventListener('input', updateDisplay);
+        overallPriceInput.addEventListener('input', updateDisplay);
+        
+        // Ensure form submission validates correctly
+        const purchaseForm = overallPriceInput.closest('form');
+        if (purchaseForm) {
+            purchaseForm.addEventListener('submit', function(e) {
+                const qty = parseFloat(quantityInput.value);
+                const price = parseFloat(overallPriceInput.value);
+                const productId = productSelect.value;
+                
+                if (!productId) {
+                    e.preventDefault();
+                    alert('Please select a medicine.');
+                    return false;
+                }
+                
+                if (isNaN(qty) || isNaN(price) || qty <= 0 || price <= 0) {
+                    e.preventDefault();
+                    alert('Please enter valid quantity and overall price.');
+                    return false;
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}
+

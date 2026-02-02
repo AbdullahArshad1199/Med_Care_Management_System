@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        @page {
+            margin: 1.5cm 1cm;
+            size: A4;
+        }
+        body {
+            font-family: 'Helvetica', 'Arial', sans-serif;
+            color: #2c3e50;
+            line-height: 1.4;
+            font-size: 10px;
+        }
+        .header-table {
+            width: 100%;
+            border-bottom: 2px solid #34495e;
+            margin-bottom: 20px;
+        }
+        .pharmacy-name {
+            font-size: 24px;
+            color: #2c3e50;
+            font-weight: bold;
+            margin: 0;
+        }
+        .pharmacy-slogan {
+            font-size: 10px;
+            color: #7f8c8d;
+            margin: 2px 0;
+        }
+        .statement-title {
+            font-size: 18px;
+            color: #34495e;
+            font-weight: bold;
+            text-align: right;
+        }
+        .info-table {
+            width: 100%;
+            margin-bottom: 25px;
+        }
+        .info-box {
+            width: 48%;
+            vertical-align: top;
+            padding: 10px;
+            background-color: #f8fafc;
+        }
+        .box-title {
+            font-size: 8px;
+            font-weight: bold;
+            color: #95a5a6;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .ledger-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+        }
+        .ledger-table th {
+            background-color: #34495e;
+            color: #ffffff;
+            font-weight: bold;
+            text-align: left;
+            padding: 10px 8px;
+            font-size: 9px;
+            border: 1px solid #2c3e50;
+        }
+        .ledger-table td {
+            padding: 10px 8px;
+            border: 1px solid #e2e8f0;
+            font-size: 9px;
+        }
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+        .debit-cell { color: #c53030; font-weight: bold; }
+        .credit-cell { color: #2f855a; font-weight: bold; }
+        .balance-cell { font-weight: bold; }
+        .summary-table {
+            width: 250px;
+            border: 2px solid #34495e;
+        }
+        .summary-row td {
+            padding: 8px 12px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .summary-total {
+            background-color: #34495e;
+            color: #ffffff;
+            font-weight: bold;
+        }
+        .footer {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            text-align: center;
+            font-size: 8px;
+            color: #a0aec0;
+            border-top: 1px solid #edf2f7;
+            padding-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <table class="header-table">
+        <tr>
+            <td style="width: 60%;">
+                <div class="pharmacy-name">Al Madina Pharmacy</div>
+                <div class="pharmacy-slogan">Committed to Your Health and Wellness</div>
+                <div style="font-size: 8px; color: #7f8c8d; margin-top: 5px;">
+                    123 Medical Street, Commercial Area | +92 300 1234567
+                </div>
+            </td>
+            <td style="vertical-align: top;">
+                <div class="statement-title">ACCOUNT STATEMENT</div>
+                <div style="text-align: right; margin-top: 10px;">
+                    <strong>Date:</strong> {{ today|date:"d M, Y" }}
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <table class="info-table">
+        <tr>
+            <td class="info-box">
+                <div class="box-title">Supplier Information</div>
+                <div><strong>{{ supplier.name }}</strong></div>
+                <div>{{ supplier.company|default:"Official Supplier" }}</div>
+                <div>Contact: {{ supplier.phone }}</div>
+                <div>Address: {{ supplier.address|default:"N/A" }}</div>
+            </td>
+            <td style="width: 4%;"></td>
+            <td class="info-box">
+                <div class="box-title">Account Summary</div>
+                <table style="width: 100%; font-size: 9px;">
+                    <tr>
+                        <td>Statement Period:</td>
+                        <td class="text-right">To {{ today|date:"d M Y" }}</td>
+                    </tr>
+                    <tr>
+                        <td>Transactions:</td>
+                        <td class="text-right">{{ ledger_entries|length }}</td>
+                    </tr>
+                    <tr>
+                        <td>Currency:</td>
+                        <td class="text-right">PKR (Rs.)</td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <table class="ledger-table">
+        <thead>
+            <tr>
+                <th style="width: 12%;">Date</th>
+                <th style="width: 10%;">Type</th>
+                <th style="width: 36%;">Description</th>
+                <th style="width: 14%;" class="text-right">Debit</th>
+                <th style="width: 14%;" class="text-right">Credit</th>
+                <th style="width: 14%;" class="text-right">Balance</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for entry in ledger_entries %}
+            <tr>
+                <td>{{ entry.date|date:"d-m-y" }}</td>
+                <td class="text-center" style="text-transform: capitalize;">{{ entry.transaction_type }}</td>
+                <td>
+                    <strong>{{ entry.description }}</strong>
+                    {% if entry.invoice_number %}<br/><span style="font-size: 7px; color: #7f8c8d;">Ref: #{{ entry.invoice_number }}</span>{% endif %}
+                </td>
+                <td class="text-right debit-cell">
+                    {% if entry.debit > 0 %}Rs. {{ entry.debit|floatformat:2 }}{% else %}-{% endif %}
+                </td>
+                <td class="text-right credit-cell">
+                    {% if entry.credit > 0 %}Rs. {{ entry.credit|floatformat:2 }}{% else %}-{% endif %}
+                </td>
+                <td class="text-right balance-cell">Rs. {{ entry.balance|floatformat:2 }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <table style="width: 100%;">
+        <tr>
+            <td style="width: 60%;"></td>
+            <td style="width: 40%;">
+                <table class="summary-table">
+                    <tr class="summary-row">
+                        <td style="font-size: 8px; color: #718096;">TOTAL PURCHASES</td>
+                        <td class="text-right"><strong>Rs. {{ total_debit|floatformat:2 }}</strong></td>
+                    </tr>
+                    <tr class="summary-row">
+                        <td style="font-size: 8px; color: #718096;">TOTAL PAYMENTS</td>
+                        <td class="text-right"><strong>Rs. {{ total_credit|floatformat:2 }}</strong></td>
+                    </tr>
+                    <tr class="summary-total">
+                        <td>OUTSTANDING</td>
+                        <td class="text-right">Rs. {{ final_balance|floatformat:2 }}</td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <table style="width: 100%; margin-top: 60px;">
+        <tr>
+            <td style="width: 65%;"></td>
+            <td style="border-top: 1px solid #2c3e50; text-align: center; padding-top: 5px;">
+                <strong>Authorized Official</strong>
+            </td>
+        </tr>
+    </table>
+
+    <div class="footer">
+        Al Madina Pharmacy Management System | Generated on {{ today|date:"d/m/Y h:i A" }}
+    </div>
+</body>
+</html>

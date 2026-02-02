@@ -1,0 +1,183 @@
+{% extends 'base.html' %}
+
+{% block title %}Invoice #{{ sale.invoice_number }} - Al Madina Pharmacy{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* General styles for screen */
+    .receipt-container {
+        max-width: 400px;
+        margin: 2rem auto;
+        background: white;
+        padding: 1.5rem;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        font-family: 'Courier New', Courier, monospace;
+        font-size: 14px;
+        color: #000;
+    }
+
+    .receipt-header {
+        text-align: center;
+        margin-bottom: 1rem;
+    }
+
+    .receipt-header h2 {
+        margin: 0;
+        font-size: 18px;
+        text-transform: uppercase;
+    }
+
+    .receipt-info {
+        margin-bottom: 1rem;
+        border-bottom: 1px dashed #000;
+        padding-bottom: 0.5rem;
+    }
+
+    .receipt-info p {
+        margin: 2px 0;
+    }
+
+    .receipt-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 1rem;
+    }
+
+    .receipt-table th {
+        text-align: left;
+        border-bottom: 1px dashed #000;
+        padding: 5px 0;
+    }
+
+    .receipt-table td {
+        padding: 5px 0;
+        vertical-align: top;
+    }
+
+    .receipt-totals {
+        border-top: 1px dashed #000;
+        padding-top: 0.5rem;
+        margin-bottom: 1rem;
+    }
+
+    .total-row {
+        display: flex;
+        justify-content: space-between;
+        margin: 2px 0;
+    }
+
+    .grand-total {
+        font-weight: bold;
+        font-size: 16px;
+        margin-top: 5px;
+        border-top: 1px solid #000;
+        padding-top: 5px;
+    }
+
+    .receipt-footer {
+        text-align: center;
+        margin-top: 1.5rem;
+        font-size: 12px;
+    }
+
+    @media print {
+        .navbar, .footer, .btn, .no-print {
+            display: none !important;
+        }
+        body {
+            background: white;
+            padding: 0;
+            margin: 0;
+        }
+        .main-content {
+            margin: 0;
+            padding: 0;
+        }
+        .receipt-container {
+            max-width: 100%; /* Thermal printer width */
+            margin: 0;
+            box-shadow: none;
+            padding: 10px;
+        }
+        @page {
+            margin: 0;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="receipt-container">
+    <div class="receipt-header">
+        <h2>🏥 Al Madina Pharmacy</h2>
+        <p>123 Medical Street, Pharma City</p>
+        <p>Phone: +1 234 567 890</p>
+        <p><strong>INVOICE</strong></p>
+    </div>
+
+    <div class="receipt-info">
+        <p><strong>Bill No:</strong> {{ sale.invoice_number }}</p>
+        <p><strong>Date:</strong> {{ sale.created_at|date:"d/m/Y H:i" }}</p>
+        <p><strong>Cashier:</strong> {{ sale.cashier.username|default:"Guest POS" }}</p>
+        <p><strong>Cust:</strong> {{ sale.customer_name|default:"Walking Customer" }}</p>
+    </div>
+
+    <table class="receipt-table">
+        <thead>
+            <tr>
+                <th style="width: 50%;">Item</th>
+                <th style="text-align: center;">Qty</th>
+                <th style="text-align: right;">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in sale.items.all %}
+            <tr>
+                <td>{{ item.product.name }}</td>
+                <td style="text-align: center;">{{ item.get_display_quantity }}</td>
+                <td style="text-align: right;">{{ item.total }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="receipt-totals">
+        <div class="total-row">
+            <span>Subtotal:</span>
+            <span>Rs. {{ sale.subtotal }}</span>
+        </div>
+        <div class="total-row">
+            <span>Discount:</span>
+            <span>-Rs. {{ sale.discount }}</span>
+        </div>
+        <div class="total-row grand-total">
+            <span>GRAND TOTAL:</span>
+            <span>Rs. {{ sale.grand_total }}</span>
+        </div>
+        <div class="total-row" style="margin-top: 5px;">
+            <span>Amount Paid:</span>
+            <span>Rs. {{ sale.amount_paid }}</span>
+        </div>
+        <div class="total-row" style="margin-top: 5px; font-weight: bold;">
+            <span>Balance:</span>
+            <span>Rs. {{ sale.balance_amount }}</span>
+        </div>
+        <div class="total-row" style="margin-top: 10px;">
+            <span>Payment:</span>
+            <span>{{ sale.get_payment_method_display }}</span>
+        </div>
+    </div>
+
+    <div class="receipt-footer">
+        <p>Thank you for your business!</p>
+        <p><em>Medicines once sold cannot be returned.</em></p>
+        <p>*** Al Madina Pharmacy ***</p>
+    </div>
+</div>
+
+<div style="text-align: center; margin-top: 2rem;" class="no-print">
+    <button onclick="window.print()" class="btn btn-success" style="padding: 1rem 2rem;">🖨️ Print Receipt</button>
+    <a href="{% url 'sales:pos' %}" class="btn btn-primary" style="padding: 1rem 2rem;">Next Sale</a>
+</div>
+{% endblock %}
+

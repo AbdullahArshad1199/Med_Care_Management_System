@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}Users - Al Madina Pharmacy{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>👥 User Management</h2>
+        <div style="display: flex; gap: 1rem; align-items: center;">
+            <form method="GET" style="display: flex; gap: 0.5rem;">
+                <input type="text" name="q" placeholder="Search users..." class="form-control" style="width: 250px;" value="{{ query }}">
+                <button type="submit" class="btn btn-primary">Search</button>
+                {% if query %}
+                <a href="{% url 'accounts:user_list' %}" class="btn btn-secondary">Clear</a>
+                {% endif %}
+            </form>
+            <a href="{% url 'accounts:user_create' %}" class="btn btn-success">+ Add User</a>
+        </div>
+    </div>
+    
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Phone</th>
+                    <th>Status</th>
+                    <th>Joined</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td><strong>{{ user.username }}</strong></td>
+                    <td>{{ user.get_full_name|default:"-" }}</td>
+                    <td>{{ user.email|default:"-" }}</td>
+                    <td>
+                        <span style="padding: 0.3rem 0.8rem; border-radius: 15px; font-size: 0.85rem; 
+                            {% if user.profile.role == 'admin' %}background: #e3f2fd; color: #1976d2;
+                            {% else %}background: #f3e5f5; color: #7b1fa2;{% endif %}">
+                            {{ user.profile.get_role_display }}
+                        </span>
+                    </td>
+                    <td>{{ user.profile.phone|default:"-" }}</td>
+                    <td>
+                        {% if user.is_active %}
+                        <span style="color: var(--success-color);">✓ Active</span>
+                        {% else %}
+                        <span style="color: var(--danger-color);">✗ Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ user.date_joined|date:"M d, Y" }}</td>
+                    <td>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <a href="{% url 'accounts:user_update' user.pk %}" class="btn btn-primary" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">Edit</a>
+                            {% if user != request.user %}
+                            <a href="{% url 'accounts:user_delete' user.pk %}" class="btn btn-danger" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">Delete</a>
+                            {% else %}
+                            <span style="padding: 0.3rem 0.6rem; font-size: 0.8rem; color: #999;">-</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" style="text-align: center;">No users found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
